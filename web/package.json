@@ -1,0 +1,24 @@
+{
+  "name": "assistive-vision-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Deployable web app (PWA) build of ../frontend: libraries and models bundled, offline support, installable.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/serve.mjs dist 8080",
+    "zip": "node scripts/build.mjs && cd dist && zip -qr ../assistive-vision-web.zip ."
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@fontsource/atkinson-hyperlegible": "5.3.1",
+    "@tensorflow-models/coco-ssd": "2.2.3",
+    "@tensorflow/tfjs": "4.22.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "onnxruntime-web": "1.20.1",
+    "tesseract.js": "5.1.1",
+    "tesseract.js-core": "5.1.1"
+  }
+}

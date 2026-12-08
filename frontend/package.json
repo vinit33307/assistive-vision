@@ -1,0 +1,10 @@
+{
+  "name": "ai-ar-assistive-frontend",
+  "private": true,
+  "type": "module",
+  "description": "Browser client: no build step. package.json exists only so Node treats js/ as ES modules for the unit tests.",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "serve": "python3 -m http.server 8080"
+  }
+}

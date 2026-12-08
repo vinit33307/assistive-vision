@@ -1,0 +1,37 @@
+{
+  "name": "assistive-vision-android",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Android (APK) packaging of the AI-AR assistive web app using Capacitor. The app code lives in ../frontend; this folder only wraps it.",
+  "scripts": {
+    "prepare:web": "node scripts/prepare-web.mjs",
+    "sync": "npm run prepare:web && npx cap sync android && node scripts/patch-android.mjs",
+    "apk:debug": "npm run sync && cd android && ./gradlew assembleDebug",
+    "apk:release": "npm run sync && cd android && ./gradlew assembleRelease",
+    "open": "npx cap open android",
+    "icons": "python3 scripts/make_icons.py && node scripts/patch-android.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@capacitor-community/keep-awake": "8.0.1",
+    "@capacitor-community/speech-recognition": "8.0.0",
+    "@capacitor-community/text-to-speech": "8.0.2",
+    "@capacitor/android": "8.3.8",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.3.8",
+    "@capacitor/haptics": "8.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.3.8",
+    "@fontsource/atkinson-hyperlegible": "^5.3.1",
+    "@tensorflow-models/coco-ssd": "2.2.3",
+    "@tensorflow/tfjs": "4.22.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "onnxruntime-web": "1.20.1",
+    "tesseract.js": "5.1.1",
+    "tesseract.js-core": "5.1.1"
+  }
+}

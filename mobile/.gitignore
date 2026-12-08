@@ -1,0 +1,7 @@
+node_modules/
+www/
+dist/
+# Downloaded COCO-SSD weights (re-downloaded by `npm run prepare:web`; keep locally to build offline)
+model-cache/
+*.jks
+*.keystore

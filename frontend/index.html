@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Voice-first assistive web app: object detection, text reading, currency, colour and signage recognition through the browser camera.">
+  <title>Assistive Vision</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Assist Vision">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip" href="#speak">Skip to the speak button</a>
+
+  <header class="top">
+    <h1>Assistive Vision</h1>
+    <p id="status" class="status" role="status">Not started</p>
+    <button id="installBtn" type="button" class="install" hidden>Install app</button>
+  </header>
+
+  <main class="layout">
+    <section class="stage" aria-label="Camera view">
+      <video id="video" playsinline muted aria-hidden="true"></video>
+      <canvas id="overlay" aria-hidden="true"></canvas>
+      <p id="caption" class="caption" aria-live="off">Press Start to begin.</p>
+      <span id="modeBadge" class="badge" hidden>Scanning</span>
+    </section>
+
+    <section class="controls" aria-label="Controls">
+      <button id="speak" class="speak" type="button" aria-describedby="speakHint">
+        <span class="speak-label">Speak a command</span>
+        <span id="speakHint" class="speak-hint">or press V</span>
+      </button>
+
+      <div class="grid">
+        <button type="button" data-cmd="describe" aria-keyshortcuts="D">Describe <kbd>D</kbd></button>
+        <button type="button" data-cmd="objects" aria-keyshortcuts="O">Objects <kbd>O</kbd></button>
+        <button type="button" data-cmd="read" aria-keyshortcuts="R">Read text <kbd>R</kbd></button>
+        <button type="button" data-cmd="sign" aria-keyshortcuts="S">Read sign <kbd>S</kbd></button>
+        <button type="button" data-cmd="currency" aria-keyshortcuts="M">Currency <kbd>M</kbd></button>
+        <button type="button" data-cmd="colour" aria-keyshortcuts="C">Colour <kbd>C</kbd></button>
+      </div>
+
+      <div class="row">
+        <button id="continuous" type="button" class="toggle" aria-pressed="false" aria-keyshortcuts="W">Continuous scan <kbd>W</kbd></button>
+        <button id="stop" type="button" class="stop" aria-keyshortcuts="Escape">Stop <kbd>Esc</kbd></button>
+      </div>
+
+      <form id="typed" class="typed" autocomplete="off">
+        <label for="typedInput">Type a command</label>
+        <div class="typed-row">
+          <input id="typedInput" type="text" placeholder="e.g. what is in front of me">
+          <button type="submit">Go</button>
+        </div>
+      </form>
+
+      <details>
+        <summary>Settings</summary>
+        <form id="settings" class="settings">
+          <label>Speech rate <output id="rateOut"></output>
+            <input type="range" name="speechRate" min="0.6" max="2" step="0.1"></label>
+          <label>Confidence threshold <output id="thrOut"></output>
+            <input type="range" name="confidenceThreshold" min="0.3" max="0.95" step="0.05"></label>
+          <label>Frames to confirm (continuous)
+            <input type="number" name="temporalFrames" min="1" max="10"></label>
+          <label>Seconds between announcements
+            <input type="number" name="minAnnounceGapS" min="0.5" max="15" step="0.5"></label>
+          <label>Speech output
+            <select name="speechOutput">
+              <option value="tts">Built-in voice</option>
+              <option value="aria">My screen reader</option>
+            </select></label>
+          <label>Object detector
+            <select name="detector">
+              <option value="coco-ssd">COCO-SSD (built in)</option>
+              <option value="yolo-onnx">Custom YOLO (models/yolo.onnx)</option>
+            </select></label>
+          <label>Server address
+            <input type="url" name="backendUrl" placeholder="https://your-api.example.com"></label>
+          <label class="check"><input type="checkbox" name="speakMetres"> Speak approximate metres</label>
+          <label class="check"><input type="checkbox" name="showOverlay"> Show AR overlay</label>
+          <label class="check"><input type="checkbox" name="showPending"> Show unconfirmed detections</label>
+          <button type="button" id="switchCam">Switch camera</button>
+        </form>
+      </details>
+
+      <details>
+        <summary>Measurements</summary>
+        <div class="metrics">
+          <p id="fps">Detection rate: –</p>
+          <table>
+            <thead><tr><th scope="col">Metric</th><th scope="col">n</th><th scope="col">Mean ms</th><th scope="col">p50</th><th scope="col">p95</th></tr></thead>
+            <tbody id="metricsBody"></tbody>
+          </table>
+          <button type="button" id="downloadCsv">Download CSV</button>
+        </div>
+      </details>
+
+      <details>
+        <summary>Spoken history</summary>
+        <ol id="log" class="log" reversed></ol>
+      </details>
+
+      <details>
+        <summary>Privacy and limits</summary>
+        <div class="about" id="aboutText"></div>
+      </details>
+    </section>
+  </main>
+
+  <dialog id="consent" aria-labelledby="consentTitle">
+    <h2 id="consentTitle">Before you start</h2>
+    <div id="consentBody"></div>
+    <button id="startBtn" type="button" class="speak" autofocus>Start camera</button>
+  </dialog>
+
+  <template id="aboutTemplate">
+    <p>This app uses your camera to describe what is around you, and your microphone only while you press the speak button.</p>
+    <p>Object detection, text reading and colour run inside this browser. A picture is sent to the server only when you ask about currency, a sign, or a description that needs distance, and only if a server has been set up. The server does not keep it.</p>
+    <p>Voice commands use your browser's or phone's own speech recognition. In Chrome, and with Google voice input on Android, that audio may be processed on Google's servers unless an offline speech pack is installed.</p>
+    <p><strong>This is an aid, not a navigation or safety device.</strong> It can miss obstacles, and distances are rough estimates. Keep using your cane, guide dog or other help.</p>
+  </template>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+# Builds the Android APK in the cloud - no Android Studio needed on your PC.
+# Push this project to GitHub, open the "Actions" tab, pick "Build Android APK",
+# press "Run workflow", then download the APK from the run's "Artifacts".
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'frontend/**'
+      - 'mobile/**'
+      - 'tools/**'
+      - '.github/workflows/android-apk.yml'
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Optional, for a signed release APK. Add these in
+      # Settings -> Secrets and variables -> Actions (see mobile/BUILD-APK.md).
+      KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    defaults:
+      run:
+        working-directory: mobile
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Cache COCO-SSD weights
+        uses: actions/cache@v4
+        with:
+          path: mobile/model-cache
+          key: coco-ssd-lite-mobilenet-v2-v1
+
+      - name: Install
+        run: npm ci
+
+      - name: Bundle web app + models, sync Android project
+        run: npm run sync
+
+      - name: Build debug APK
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+          mkdir -p ../dist
+          cp app/build/outputs/apk/debug/app-debug.apk "../dist/AssistiveVision-${GITHUB_SHA::7}-debug.apk"
+
+      - name: Build signed release APK (only if keystore secrets are set)
+        if: env.KEYSTORE_B64 != ''
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          npx cap build android \
+            --keystorepath "$RUNNER_TEMP/release.jks" \
+            --keystorepass "$KEYSTORE_PASSWORD" \
+            --keystorealias "$KEY_ALIAS" \
+            --keystorealiaspass "$KEY_PASSWORD" \
+            --androidreleasetype APK \
+            --signing-type apksigner
+          cp android/app/build/outputs/apk/release/*.apk "dist/" || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AssistiveVision-apk
+          path: mobile/dist/*.apk
+          if-no-files-found: error
